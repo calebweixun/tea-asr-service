@@ -282,6 +282,28 @@ git-excluded 的 `.soak/church-eval/`（衍生檔在 `work/`），報告只含�
 `S=/Users/c2leb/Codes/tea-asr-service`、`W=$S/.soak/church-eval/work`、`PY=$S/.venv/bin/python` 表示，
 指令都在 worktree 根目錄用 `export PYTHONPATH=$PWD/src:$PWD HF_HUB_OFFLINE=1` 執行。
 
+### 增量單一命令
+
+日後每新增一組同 stem 的 `.m4a`／`.mp3`／`.wav`／`.mp4`／`.mov` + `.srt`，可用 CLI 增量跑 raw 與現行字典 CER、留一服務交叉驗證、稱謂誤聽分析、history 與報告。設定檔和 live church 字典只讀；模型步驟只載入本機已準備的 ASR，不會下載。
+
+```bash
+tea-asr eval-services --dry-run
+tea-asr eval-services
+tea-asr eval-services --force 20260912
+tea-asr eval-services --steps mine names history report
+tea-asr eval-services --propose-dictionary
+```
+
+`--dry-run` 顯示配對、快取與預估時間；時間以整段音訊分鐘數乘上相同模型的歷史 RTF，首次使用以 RTF 1.0 起算。`--force NAME` 重算該 stem。`--steps` 可用空白或逗號分隔；依賴步驟會自動補齊，缺少的快取階段可補跑。輸出預設在 Application Support 的 `eval/work/`，可用 `--inbox`／`--work` 改路徑。每個結果保存來源程式檔、輸入／輸出、lockfile hash 和執行環境資料，記錄計分、取樣與 mining 門檻。命令會檢查 config port 的 `/v1/status`；`active_sessions > 0` 或無法讀取狀態時停止，明確加 `--allow-while-live` 才略過 GPU 保護。`proposed-church.toml` 永遠不會自動安裝。
+
+目前三場基準的 scratch coordinator 腳本：
+
+```bash
+bash /Users/c2leb/Codes/tea-asr-service/.soak/run-eval-services.sh
+```
+
+腳本 symlink `.soak/church-eval/{20260704,20260822,20260912}.{m4a,srt}` 到 `.soak/eval-services/inbox/`，使用 `.soak/eval-services/work/`，再跑第二次確認三組都由快取略過。MLX／Metal 真模型執行必須在 coordinator 的 Apple Silicon 環境執行；一般 sandbox 的 fake-backend 測試不等於真模型驗收。
+
 ```bash
 # 1. SRT → 答案 kit（合併相鄰 cue、上限約 15 s、間隔 ≥0.6 s 就切；≥20 s 無字幕的間隔寫進
 #    uncaptioned sidecar，不當作語音答案），並轉成 16 kHz mono WAV

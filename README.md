@@ -85,6 +85,31 @@ carry_context_max_gap_s = 1.5
 
 服務啟動時會檢查 port 與 singleton lock，第二份實例會被拒絕並告訴你是誰占著。
 
+## 整場服務字幕評估與字典建議
+
+把每場人工訂正過的 SRT 與對應音訊放進 inbox，檔名 stem 要相同。評估會用本機已準備的模型，不會下載模型；SRT 會依既有 chunker 分段、每側拓寬 0.25 秒，再檢查附近時間偏移並計算 raw 與現行字典 CER。
+
+```bash
+mkdir -p ~/Library/Application\ Support/TEA\ ASR/eval/inbox
+cp /path/to/20261005.m4a /path/to/20261005.srt \
+  ~/Library/Application\ Support/TEA\ ASR/eval/inbox/
+uv run tea-asr eval-services --dry-run
+uv run tea-asr eval-services
+```
+
+預設 inbox 是 `~/Library/Application Support/TEA ASR/eval/inbox/`，快取與報告放在 `~/Library/Application Support/TEA ASR/eval/work/`。同一組音訊與 SRT 依 SHA-256 快取；加入新場次或改過 SRT 就只會處理變動的服務。用 `--force 20261005` 可重跑指定 stem；`--inbox`、`--work` 可改路徑。
+
+`--dry-run` 會列出配對、快取命中和預估時間；估算以整段音訊分鐘數乘上同模型歷史 RTF，首次使用先以 RTF 1.0 估算。每個結果會保存輸入與輸出 hash、管線來源檔 hash、模型／字典設定、Python／OS、ffmpeg／ffprobe 版本與計分設定，方便重現及比對。
+
+```bash
+uv run tea-asr eval-services --steps decode score report
+uv run tea-asr eval-services --propose-dictionary
+```
+
+`report.md`、獨立的 `report.html`、`candidates.toml` 與 `candidate-review.md` 都留在 work。提案檔 `proposed-church.toml` 只有加上 `--propose-dictionary` 才會產生，仍須先審閱，再到 Mac app「字典」頁匯入或貼上；程式不會安裝字典。使用者設定與 `dictionaries/church.toml` 只讀。離線模型載入前會查設定 port 的 `/v1/status`；有活動 session 時會停止，只有明確加 `--allow-while-live` 才會繼續，且可能與串流搶 GPU。需要本機 `ffmpeg` 將 m4a/mp3/mp4/mov 轉成 16 kHz mono WAV。
+
+三場既有主日語料的協調腳本位於 `/Users/c2leb/Codes/tea-asr-service/.soak/run-eval-services.sh`；它把音訊與 SRT symlink 到 `.soak/eval-services/inbox/`，執行完整流程兩次，第二次用來確認三場皆命中快取。音訊、逐字稿、分析與報告全都留在 `.soak/`，不進 git。
+
 ## 想先體驗效果
 
 目前只有 `examples/` 下的參考 client，沒有選單列 app 或輸入法；最接近日常使用的是麥克風即時 demo（需要 `brew install ffmpeg`）：

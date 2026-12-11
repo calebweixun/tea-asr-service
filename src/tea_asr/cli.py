@@ -85,6 +85,62 @@ def _parser() -> argparse.ArgumentParser:
 
     export = commands.add_parser("export-schemas", help="產生 OpenAPI 與 WS JSON Schema")
     export.add_argument("--out", type=Path, default=Path("docs/api"))
+
+    eval_services = commands.add_parser(
+        "eval-services",
+        help="增量評估 SRT／音訊服務，產生 CER 與字典建議（資料留在 work）",
+        description=(
+            "讀取同 stem 的音訊與 SRT，沿用既有離線評估／字典 miner。"
+            "工作快取、逐字稿與報告都寫入 --work；預設讀取 Application Support 的 church 字典。"
+        ),
+    )
+    eval_services.add_argument(
+        "--inbox",
+        type=Path,
+        default=Path.home() / "Library" / "Application Support" / "TEA ASR" / "eval" / "inbox",
+        help="輸入資料夾；預設 ~/Library/Application Support/TEA ASR/eval/inbox",
+    )
+    eval_services.add_argument(
+        "--work",
+        type=Path,
+        default=Path.home() / "Library" / "Application Support" / "TEA ASR" / "eval" / "work",
+        help="私人快取／報告資料夾；預設 ~/Library/Application Support/TEA ASR/eval/work",
+    )
+    eval_services.add_argument(
+        "--dictionary",
+        type=Path,
+        default=None,
+        help="唯讀字典 TOML；預設 Application Support/dictionaries/church.toml",
+    )
+    eval_services.add_argument(
+        "--force",
+        metavar="NAME",
+        help="忽略快取並重跑 stem 為 NAME 的服務",
+    )
+    eval_services.add_argument(
+        "--steps",
+        nargs="+",
+        metavar="STEP",
+        help=(
+            "要執行的步驟（可空白或逗號分隔）：convert prepare align decode score "
+            "mine names history report propose；預設全部"
+        ),
+    )
+    eval_services.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="列出配對、快取狀態與預估時間，不載入模型、不寫檔",
+    )
+    eval_services.add_argument(
+        "--allow-while-live",
+        action="store_true",
+        help="略過活動 session／狀態無法讀取時的 GPU 保護，明確承擔資源競爭",
+    )
+    eval_services.add_argument(
+        "--propose-dictionary",
+        action="store_true",
+        help="在 work 內輸出 live dictionary + 安全候選的 proposed-church.toml，不會安裝",
+    )
     return parser
 
 
@@ -222,6 +278,22 @@ def _export_schemas(out: Path) -> int:
 
 def main() -> int:
     args = _parser().parse_args()
+    if args.command == "eval-services":
+        # This is a repository-local benchmark workflow with private-data outputs,
+        # not a runtime library. Resolve it relative to the checked-out source tree
+        # so the editable `tea-asr` command works from any current directory.
+        repo_root = Path(__file__).resolve().parents[2]
+        if (repo_root / "benchmarks" / "service_eval.py").is_file():
+            sys.path.insert(0, str(repo_root))
+        try:
+            from benchmarks.service_eval import run_cli
+        except ImportError:
+            print(
+                "eval-services 需要 tea-asr-service source checkout（benchmarks/service_eval.py）。",
+                file=sys.stderr,
+            )
+            return 2
+        return run_cli(args)
     if args.command == "doctor":
         return _doctor(args.url)
     if args.command == "export-schemas":

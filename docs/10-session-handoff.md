@@ -1,5 +1,7 @@
 # 10｜接手交接（2026-09-19）
 
+**2026-10-05｜增量服務 SRT 評估：** `tea-asr eval-services` 與 `.soak/run-eval-services.sh` 已實作；完整 unit／integration suite **685 passed**，fake backend 覆蓋配對／快取／force／補跑 alignment／SRT chunking／live guard／history／mishearing／number filter／報告／提案載入。Coordinator 腳本 syntax、CLI help、ruff、schema export／diff 通過。真實三場 MLX／Metal 執行尚待 coordinator；執行前確認使用者服務沒有活動 session。Application Support 設定與 live 字典只讀。
+
 這份文件寫給**下一個接手開發的模型或人**。它不重複 [03 架構](03-architecture.md)、
 [04 API 契約](04-api.md)、[06 交接](06-handoff.md) 已經寫清楚的東西，只記錄
 **現況、已定案的判斷、以及你接手時最可能踩到的坑**。

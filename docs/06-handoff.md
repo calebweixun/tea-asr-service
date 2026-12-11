@@ -115,6 +115,8 @@ final 與 final-only 模式完全一致、混合負載下 23/23 HTTP 辨識成�
 
 **2026-10-05｜Mac app 字典頁：**側欄新增「字典」頁（AppKit，build-once + update）：清單（數量、更新時間、格式錯誤標記）、新增／複製／重新命名（先 PUT 新名再 DELETE 舊名）／刪除（可從 `.history` 救回）、對照表（排序、搜尋、行內驗證、server 422 標到對應列、多行貼上、TOML 匯入／匯出）、用未儲存草稿的測試區，以及帶 `base_revision` 的儲存（409 可覆寫／重新載入；新增用 `base_revision: null`，不會覆蓋同名）。已用真實 server（FakeSupervisor、隔離 HOME、port 8452）跑完 create→edit→preview→save→reload→409→422→rename→delete 並核對 canonical TOML 與 `.history`；`swift test` 全綠。**實機點擊操作（儲存格編輯、⌘V/⌘S、各對話框）與 OBS 端生效時機未經使用者驗收。**
 
+**2026-10-05｜`tea-asr eval-services`：**增量 SRT／音訊配對、sha256 快取與 `--force`、ffmpeg 轉 WAV、0.25 秒跨度拓寬、`church_eval_align` ±0.25 秒檢查、`gold_offline_eval` raw／字典解碼、`cer_eval`、跨服務字典 miner、稱謂誤聽 harm 檢查、history／Markdown／獨立 HTML 與選用提案 TOML 已接入。完整 unit／integration suite **685 passed**、`ruff check .`、CLI help、schema export／diff 通過。重現資料含輸入／輸出 hash、全部評估來源程式／lock hash、模型／字典、Python／OS／ffmpeg 版本與 scoring／mining 設定。Coordinator 腳本為 [`/Users/c2leb/Codes/tea-asr-service/.soak/run-eval-services.sh`](/Users/c2leb/Codes/tea-asr-service/.soak/run-eval-services.sh)；**尚未在 MLX／Metal 環境執行**，不宣稱真模型品質或 GPU 時間已驗收。
+
 **完成條件：** 能呈現「先出字→後文修正→定稿」；partial不重複append、不改已final內容；重跑總RTF與品質、延遲符合07或有明確未達標報告；preview超載不阻塞收音與正式排程。測試同音詞、數字、否定詞、中英混用與cancel/final競態。
 
 **v0.1.1可發行條件：** P2a驗收通過才宣告partial_transcripts=true。未達標可交付研究與改善方案，但不能把需求標成完成或靜默移除。保留final-only模式；P4再驗證durable_revisable。
