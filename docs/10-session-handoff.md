@@ -48,7 +48,7 @@
 啟動服務：
 
 ```bash
-cd /Users/c2leb/Codes/tea-asr-service && uv run tea-asr serve
+cd . && uv run tea-asr serve
 ```
 
 健康檢查端點是 **`/healthz`**（不是 `/health`）。服務只聽 `127.0.0.1:8327`。

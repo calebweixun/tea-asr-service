@@ -93,7 +93,7 @@ metrics report 不含逐字稿。
 準備 30:00–59:09 的預設區間與三個說話者 sections：
 
 ```bash
-PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+PYTHONPATH="$PWD/src" ./.venv/bin/python \
   benchmarks/soak_real_audio.py extract
 ```
 
@@ -102,7 +102,7 @@ PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
 最後一段的 END 可寫 `end`）。兩分鐘 fake-backend smoke cut：
 
 ```bash
-PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+PYTHONPATH="$PWD/src" ./.venv/bin/python \
   benchmarks/soak_real_audio.py extract --start 00:30:00 --end 00:32:00 \
   --out .soak/audio/fake-2m.wav --manifest .soak/audio/fake-2m.sections.json
 ```
@@ -112,7 +112,7 @@ Fake backend 使用 OBS 外掛 e2e harness 的 `tests/e2e/fake_asr_server.py`，
 
 ```bash
 mkdir -p .soak/fake/state .soak/traces
-/Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+./.venv/bin/python \
   /Users/c2leb/Codes/obs-plugins/tea-live-subtitle/tests/e2e/fake_asr_server.py \
   --service-dir "$PWD" --port 8422 \
   --state-dir "$PWD/.soak/fake/state" \
@@ -122,7 +122,7 @@ mkdir -p .soak/fake/state .soak/traces
 另一個終端機以 fake server 建立的 token 做 1x capture：
 
 ```bash
-PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+PYTHONPATH="$PWD/src" ./.venv/bin/python \
   benchmarks/soak_real_audio.py capture --wav .soak/audio/fake-2m.wav \
   --url ws://127.0.0.1:8422/v1/stream \
   --token-file .soak/fake/state/token --end-silence 300 \
@@ -134,11 +134,11 @@ PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
 Fake server 結束後，重播、分析並產生報告：
 
 ```bash
-PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+PYTHONPATH="$PWD/src" ./.venv/bin/python \
   benchmarks/soak_real_audio.py replay .soak/traces/fake-2m-300.jsonl
-PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+PYTHONPATH="$PWD/src" ./.venv/bin/python \
   benchmarks/soak_real_audio.py analyze .soak/traces/fake-2m-300.jsonl
-PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+PYTHONPATH="$PWD/src" ./.venv/bin/python \
   benchmarks/soak_real_audio.py report .soak/traces/fake-2m-300.jsonl
 ```
 
@@ -151,7 +151,7 @@ Replay 的每條重複字幕行會對照該 segment 的 server partial/final 分
 已有 `caption-replay` binary 時可透過 `--replay-binary` 重用，避免建置 plugin：
 
 ```bash
-PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+PYTHONPATH="$PWD/src" ./.venv/bin/python \
   benchmarks/soak_real_audio.py analyze .soak/traces/fake-2m-300.jsonl \
   --replay-binary .soak/build/caption-replay
 ```
@@ -161,9 +161,9 @@ PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
 ```bash
 SOAK_HOME="$PWD/.soak/real-home"
 mkdir -p "$SOAK_HOME" .soak/traces
-HOME="$SOAK_HOME" TEA_ASR_MODELS_DIR=/Users/c2leb/Codes/tea-asr-service/models \
+HOME="$SOAK_HOME" TEA_ASR_MODELS_DIR=./models \
   HF_HUB_OFFLINE=1 PYTHONPATH="$PWD/src" \
-  /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+  ./.venv/bin/python \
   -c 'from tea_asr.cli import main; raise SystemExit(main())' serve --port 8421
 ```
 
@@ -173,7 +173,7 @@ capture；每次完成後跑同一組 `replay`、`analyze`、`report`：
 
 ```bash
 SOAK_HOME="$PWD/.soak/real-home"
-PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+PYTHONPATH="$PWD/src" ./.venv/bin/python \
   benchmarks/soak_real_audio.py capture --wav .soak/audio/church-30m-59m.wav \
   --url ws://127.0.0.1:8421/v1/stream \
   --token-file "$SOAK_HOME/Library/Application Support/TEA ASR/token" \
@@ -181,7 +181,7 @@ PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
   --manifest .soak/audio/church-30m-59m.sections.json --end-silence 300 \
   --out .soak/traces/church-300.jsonl
 
-PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+PYTHONPATH="$PWD/src" ./.venv/bin/python \
   benchmarks/soak_real_audio.py capture --wav .soak/audio/church-30m-59m.wav \
   --url ws://127.0.0.1:8421/v1/stream \
   --token-file "$SOAK_HOME/Library/Application Support/TEA ASR/token" \
@@ -195,11 +195,11 @@ Capture 結束後，對兩個 run 產生各自的 metrics 與 review：
 ```bash
 for run in church-300 church-600; do
   trace=".soak/traces/${run}.jsonl"
-  PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+  PYTHONPATH="$PWD/src" ./.venv/bin/python \
     benchmarks/soak_real_audio.py replay "$trace"
-  PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+  PYTHONPATH="$PWD/src" ./.venv/bin/python \
     benchmarks/soak_real_audio.py analyze "$trace"
-  PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+  PYTHONPATH="$PWD/src" ./.venv/bin/python \
     benchmarks/soak_real_audio.py report "$trace"
 done
 ```
@@ -207,7 +207,7 @@ done
 完成後在 server terminal 按 Ctrl-C。對所有已保存 trace 重做 plugin replay 與 hard-threshold 檢查：
 
 ```bash
-PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+PYTHONPATH="$PWD/src" ./.venv/bin/python \
   benchmarks/replay_regression.py
 ```
 
@@ -225,7 +225,7 @@ PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
 從 soak 音訊與 trace 建立本機校稿頁；沒有下載或連線需求：
 
 ```bash
-PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+PYTHONPATH="$PWD/src" ./.venv/bin/python \
   benchmarks/gold_kit.py build
 ```
 
@@ -236,7 +236,7 @@ localStorage 自動保存；完成後按「下載答案 JSON」，把檔案放�
 用校正答案比較 trace 或 `{ "item-id": "辨識文字" }` 格式的 JSON hypothesis：
 
 ```bash
-PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+PYTHONPATH="$PWD/src" ./.venv/bin/python \
   benchmarks/cer_eval.py .soak/gold/answers/speakers-answers.json \
   .soak/traces/system-a.jsonl .soak/gold/answers/system-b.json
 ```
@@ -253,25 +253,25 @@ OpenCC 時才附上簡體轉繁體版本。加 `--fold-pronouns` 會同時回報
 使用本機預備好的模型執行全部 4-bit、8-bit、span、字典與 prompt 變體：
 
 ```bash
-/Users/c2leb/Codes/tea-asr-service/.soak/gold/run-offline-eval.sh
+./.soak/gold/run-offline-eval.sh
 ```
 
 單獨測試 span 與兩秒前後文，並比較原分數、折疊分數及相對於第一個 hypothesis 的
 paired bootstrap 95% 區間：
 
 ```bash
-PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+PYTHONPATH="$PWD/src" ./.venv/bin/python \
   benchmarks/gold_offline_eval.py \
-  --answers /Users/c2leb/Codes/tea-asr-service/.soak/gold/answers/speakers-answers.json \
-  --wav /Users/c2leb/Codes/tea-asr-service/.soak/audio/church-30m-59m.wav \
-  --model-path /Users/c2leb/Codes/tea-asr-service/models/models--Alkd--TEA-ASR-1.1-MLX-4bit/snapshots/caee57a908b6d64be08a6462c7a21ececbd4d7cb \
+  --answers ./.soak/gold/answers/speakers-answers.json \
+  --wav ./.soak/audio/church-30m-59m.wav \
+  --model-path ./models/models--Alkd--TEA-ASR-1.1-MLX-4bit/snapshots/caee57a908b6d64be08a6462c7a21ececbd4d7cb \
   --mode span --pad-s 2 \
-  --output /Users/c2leb/Codes/tea-asr-service/.soak/gold/eval/span.json
-PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
+  --output ./.soak/gold/eval/span.json
+PYTHONPATH="$PWD/src" ./.venv/bin/python \
   benchmarks/cer_eval.py \
-  /Users/c2leb/Codes/tea-asr-service/.soak/gold/answers/speakers-answers.json \
-  /Users/c2leb/Codes/tea-asr-service/.soak/gold/eval/01-4bit-segment.json \
-  /Users/c2leb/Codes/tea-asr-service/.soak/gold/eval/span.json --fold-pronouns
+  ./.soak/gold/answers/speakers-answers.json \
+  ./.soak/gold/eval/01-4bit-segment.json \
+  ./.soak/gold/eval/span.json --fold-pronouns
 ```
 
 ## 整場主日 SRT 評估（church-eval，2026-10）
@@ -279,7 +279,7 @@ PYTHONPATH="$PWD/src" /Users/c2leb/Codes/tea-asr-service/.venv/bin/python \
 用使用者人工訂正過的整場 SRT 當答案，量三場主日（各約 2 小時）的離線 CER、串流字幕行為與歌唱偵測。
 結果與決策見 [church-eval 報告](benchmarks/church-eval-2026-10.md)。音訊、SRT、逐字稿、trace 全部留在
 git-excluded 的 `.soak/church-eval/`（衍生檔在 `work/`），報告只含數字。下面的路徑以
-`S=/Users/c2leb/Codes/tea-asr-service`、`W=$S/.soak/church-eval/work`、`PY=$S/.venv/bin/python` 表示，
+`S=.`、`W=$S/.soak/church-eval/work`、`PY=$S/.venv/bin/python` 表示，
 指令都在 worktree 根目錄用 `export PYTHONPATH=$PWD/src:$PWD HF_HUB_OFFLINE=1` 執行。
 
 ### 增量單一命令
@@ -299,7 +299,7 @@ tea-asr eval-services --propose-dictionary
 目前三場基準的 scratch coordinator 腳本：
 
 ```bash
-bash /Users/c2leb/Codes/tea-asr-service/.soak/run-eval-services.sh
+bash ./.soak/run-eval-services.sh
 ```
 
 腳本 symlink `.soak/church-eval/{20260704,20260822,20260912}.{m4a,srt}` 到 `.soak/eval-services/inbox/`，使用 `.soak/eval-services/work/`，再跑第二次確認三組都由快取略過。MLX／Metal 真模型執行必須在 coordinator 的 Apple Silicon 環境執行；一般 sandbox 的 fake-backend 測試不等於真模型驗收。

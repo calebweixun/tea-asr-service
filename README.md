@@ -81,7 +81,7 @@ carry_context_max_gap_s = 1.5
 
 8-bit 檔案由 `JacobLinCool/TEA-ASR-1.1` revision `bda08df76d4fd6b487b4a1dd7f0bddf8541696f8` 以 `mlx 0.32.2`、`mlx-audio 0.4.5`、`mlx-lm 0.31.3` 本機轉換；每個輸出檔案 pin 與轉換命令記在 [`models.lock.json`](models.lock.json)。授權鏈是 TEA-ASR-1.1 的 MIT 授權衍生檔，並保留底層 `Qwen/Qwen3-ASR-1.7B` 的 Apache-2.0 通知，見 [`NOTICE`](NOTICE)。
 
-在使用者人工訂正的三場教會 SRT 離線評估中，8-bit + carry 3 秒相對 4-bit + carry 3 秒的 CER 低 **0.27 個百分點**（95% CI **−0.44 至 −0.10**）；模型檔大 **92%**。這不代表即時串流有同樣的速度或品質差異。真實 server 的 10 分鐘 8-bit／4-bit 對照尚未執行：load time、worker RSS、preview decode p50/p95、worker busy、final latency p95 與首 6 分鐘 CER **待填**。coordinator 的可重現檢查腳本為 [`/Users/c2leb/Codes/tea-asr-service/.soak/run-8bit-check.sh`](/Users/c2leb/Codes/tea-asr-service/.soak/run-8bit-check.sh)；結果與未驗證項目見 [church evaluation report](docs/benchmarks/church-eval-2026-10.md) 和 [06 handoff](docs/06-handoff.md)。
+在使用者人工訂正的三場教會 SRT 離線評估中，8-bit + carry 3 秒相對 4-bit + carry 3 秒的 CER 低 **0.27 個百分點**（95% CI **−0.44 至 −0.10**）；模型檔大 **92%**。這不代表即時串流有同樣的速度或品質差異。真實 server 的 10 分鐘 8-bit／4-bit 對照尚未執行：load time、worker RSS、preview decode p50/p95、worker busy、final latency p95 與首 6 分鐘 CER **待填**。coordinator 的可重現檢查腳本為 [`./.soak/run-8bit-check.sh`](./.soak/run-8bit-check.sh)；結果與未驗證項目見 [church evaluation report](docs/benchmarks/church-eval-2026-10.md) 和 [06 handoff](docs/06-handoff.md)。
 
 服務啟動時會檢查 port 與 singleton lock，第二份實例會被拒絕並告訴你是誰占著。
 
@@ -108,7 +108,7 @@ uv run tea-asr eval-services --propose-dictionary
 
 `report.md`、獨立的 `report.html`、`candidates.toml` 與 `candidate-review.md` 都留在 work。提案檔 `proposed-church.toml` 只有加上 `--propose-dictionary` 才會產生，仍須先審閱，再到 Mac app「字典」頁匯入或貼上；程式不會安裝字典。使用者設定與 `dictionaries/church.toml` 只讀。離線模型載入前會查設定 port 的 `/v1/status`；有活動 session 時會停止，只有明確加 `--allow-while-live` 才會繼續，且可能與串流搶 GPU。需要本機 `ffmpeg` 將 m4a/mp3/mp4/mov 轉成 16 kHz mono WAV。
 
-三場既有主日語料的協調腳本位於 `/Users/c2leb/Codes/tea-asr-service/.soak/run-eval-services.sh`；它把音訊與 SRT symlink 到 `.soak/eval-services/inbox/`，執行完整流程兩次，第二次用來確認三場皆命中快取。音訊、逐字稿、分析與報告全都留在 `.soak/`，不進 git。
+三場既有主日語料的協調腳本位於 `./.soak/run-eval-services.sh`；它把音訊與 SRT symlink 到 `.soak/eval-services/inbox/`，執行完整流程兩次，第二次用來確認三場皆命中快取。音訊、逐字稿、分析與報告全都留在 `.soak/`，不進 git。
 
 ## 想先體驗效果
 
